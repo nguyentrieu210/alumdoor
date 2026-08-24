@@ -109,7 +109,8 @@ mapfile -t sites < <("$DOCKER_BIN" exec "$primary" sh -lc "cd '$BENCH' && find s
 
 for site in "${sites[@]}"; do
   echo "=== Deploy site: $site ==="
-  if "$DOCKER_BIN" exec "$primary" sh -lc "cd '$BENCH' && bench --site '$site' list-apps | awk '{print \\$1}' | grep -qx '$APP'"; then
+  installed_apps="$("$DOCKER_BIN" exec "$primary" sh -lc "cd '$BENCH' && bench --site '$site' list-apps" | tr -d '\r')"
+  if printf '%s\n' "$installed_apps" | grep -Eq "(^|[[:space:]])$APP([[:space:]]|$)"; then
     echo "$APP already installed; migrating"
     "$DOCKER_BIN" exec "$primary" sh -lc "cd '$BENCH' && bench --site '$site' migrate"
   else
