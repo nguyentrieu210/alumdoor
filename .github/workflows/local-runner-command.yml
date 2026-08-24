@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   run-command:
-    runs-on: [self-hosted, alumdoor, docker]
+    runs-on: [self-hosted]
     timeout-minutes: 15
     steps:
       - name: Checkout
