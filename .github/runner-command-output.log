@@ -1,20 +1,9 @@
-RUN_SHA=4eafa8f7e1effa3aa2e814fe649e121adf50fc0b
+RUN_SHA=bb6dc20cfb868324e3acc557878ea199caecbc0b
 RUNNER=706b53f27356
-STARTED_AT=2026-08-24T06:15:18+00:00
+STARTED_AT=2026-08-24T06:17:59+00:00
 --- OUTPUT ---
-=== HOST RESOLUTION ===
-fdc4:f303:9324::254 host.docker.internal
-fdc4:f303:9324::1 gateway.docker.internal
-=== SOCKET SEARCH ===
-=== DOCKER TCP PROBE ===
-.github/runner-command.sh: line 12: python3: command not found
-=== HTTP _ping ===
---- http://host.docker.internal:2375/_ping ---
-curl: (7) Failed to connect to host.docker.internal port 2375 after 9 ms: Couldn't connect to server
-
---- http://gateway.docker.internal:2375/_ping ---
-curl: (28) Connection timed out after 2001 milliseconds
-
+ERROR: Docker socket is not mounted at /var/run/docker.sock
+The GitHub runner can receive jobs, but it cannot control the Frappe containers yet.
 --- RESULT ---
-EXIT_CODE=0
-FINISHED_AT=2026-08-24T06:15:20+00:00
+EXIT_CODE=42
+FINISHED_AT=2026-08-24T06:17:59+00:00
