@@ -6,27 +6,25 @@ echo "user=$(id -un)"
 echo "host=$(hostname)"
 echo "pwd=$(pwd)"
 
-echo '=== DOCKER ==='
-command -v docker || true
-docker version 2>&1 || true
+echo '=== TOP-LEVEL PATHS ==='
+ls -la / 2>&1 || true
+for p in /home /workspace /workspaces /frappe /opt /srv /var/lib /runner; do
+  if [ -e "$p" ]; then
+    echo "--- $p ---"
+    ls -la "$p" 2>&1 | head -120 || true
+  fi
+done
 
-echo '=== CONTAINERS ==='
-docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}' 2>&1 || true
+echo '=== BENCH SEARCH ==='
+find / -maxdepth 5 -type d -name frappe-bench 2>/dev/null | head -40 || true
+find / -maxdepth 6 -type f -path '*/sites/common_site_config.json' 2>/dev/null | head -40 || true
 
-echo '=== FRAPPE BENCH CANDIDATES ==='
-if command -v docker >/dev/null 2>&1; then
-  for c in $(docker ps --format '{{.Names}}' 2>/dev/null); do
-    if docker exec "$c" sh -lc 'test -d /home/frappe/frappe-bench' >/dev/null 2>&1; then
-      echo "--- CONTAINER=$c ---"
-      docker exec "$c" sh -lc 'cd /home/frappe/frappe-bench && echo USER=$(id -un) && (bench version || true) && echo SITES: && find sites -maxdepth 2 -name site_config.json -print && echo APPS: && ls -1 apps 2>/dev/null | head -80' 2>&1 || true
-    fi
-  done
-fi
+echo '=== BENCH COMMAND ==='
+command -v bench || true
+bench version 2>&1 || true
 
 echo '=== MOUNTS ==='
-if command -v docker >/dev/null 2>&1; then
-  for c in $(docker ps --format '{{.Names}}' 2>/dev/null); do
-    echo "--- $c ---"
-    docker inspect "$c" --format '{{range .Mounts}}{{println .Destination "<-" .Source}}{{end}}' 2>/dev/null || true
-  done
-fi
+mount 2>&1 | head -200 || true
+
+echo '=== DOCKER SOCKET ==='
+ls -l /var/run/docker.sock 2>&1 || true
