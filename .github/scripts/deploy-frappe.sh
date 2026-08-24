@@ -3,12 +3,10 @@ set -Eeuo pipefail
 
 ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
 SOCKET=/var/run/docker.sock
-BENCH=/home/frappe/frappe-bench
 APP=alumdoor
 
 if [ ! -S "$SOCKET" ]; then
   echo "ERROR: Docker socket is not mounted at $SOCKET"
-  echo "The GitHub runner can receive jobs, but it cannot control the Frappe containers yet."
   exit 42
 fi
 
@@ -39,60 +37,75 @@ fi
 echo "=== Running containers ==="
 "$DOCKER_BIN" ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
 
-mapfile -t all_containers < <("$DOCKER_BIN" ps --format '{{.Names}}')
-frappe_containers=()
-for c in "${all_containers[@]}"; do
-  if "$DOCKER_BIN" exec "$c" sh -lc "test -d '$BENCH' && test -x '$BENCH/env/bin/python'" >/dev/null 2>&1; then
-    frappe_containers+=("$c")
-  fi
-done
-
-if [ "${#frappe_containers[@]}" -eq 0 ]; then
-  echo "ERROR: no running Frappe bench container found at $BENCH"
-  exit 45
-fi
-
-printf 'Frappe containers: %s\n' "${frappe_containers[*]}"
-
-# Put the exact GitHub revision into every Python/Frappe service so backend,
-# scheduler and queue workers all see the same custom app code.
-for c in "${frappe_containers[@]}"; do
-  echo "=== Sync app into $c ==="
-  owner="$("$DOCKER_BIN" exec -u 0 "$c" sh -lc "stat -c '%u:%g' '$BENCH'" | tr -d '\r')"
-  "$DOCKER_BIN" exec -u 0 "$c" sh -lc 'rm -rf /tmp/alumdoor-deploy && mkdir -p /tmp/alumdoor-deploy'
-  tar \
-    --exclude='.git' \
-    --exclude='.runner-tools' \
-    --exclude='.github/runner-command-output.log' \
-    -C "$ROOT" -cf - . | "$DOCKER_BIN" exec -i -u 0 "$c" tar -C /tmp/alumdoor-deploy -xf -
-
-  "$DOCKER_BIN" exec -u 0 "$c" sh -lc "
-    set -e
-    rm -rf '$BENCH/apps/$APP'
-    mkdir -p '$BENCH/apps/$APP'
-    cp -a /tmp/alumdoor-deploy/. '$BENCH/apps/$APP/'
-    chown -R '$owner' '$BENCH/apps/$APP'
-    rm -rf /tmp/alumdoor-deploy
-  "
-
-  "$DOCKER_BIN" exec "$c" sh -lc "cd '$BENCH' && ./env/bin/pip install --no-deps -e 'apps/$APP'"
-done
-
 primary=""
-for c in "${frappe_containers[@]}"; do
-  if "$DOCKER_BIN" exec "$c" sh -lc "find '$BENCH/sites' -mindepth 2 -maxdepth 2 -name site_config.json -print -quit | grep -q ."; then
+BENCH=""
+mapfile -t all_containers < <("$DOCKER_BIN" ps --format '{{.Names}}')
+
+for c in "${all_containers[@]}"; do
+  candidate="$("$DOCKER_BIN" exec "$c" sh -lc '
+    for p in \
+      /workspace/development/frappe-bench \
+      /workspace/frappe-bench \
+      /home/frappe/frappe-bench \
+      /home/frappe/bench \
+      /frappe-bench; do
+      if [ -d "$p/apps" ] && [ -d "$p/sites" ]; then
+        printf "%s" "$p"
+        exit 0
+      fi
+    done
+    find /workspace /home /opt /srv -maxdepth 5 -type d -name frappe-bench 2>/dev/null | while read -r p; do
+      if [ -d "$p/apps" ] && [ -d "$p/sites" ]; then
+        printf "%s" "$p"
+        break
+      fi
+    done
+  ' 2>/dev/null | tr -d '\r' | head -n1)"
+
+  if [ -n "$candidate" ]; then
     primary="$c"
+    BENCH="$candidate"
     break
   fi
 done
 
-[ -n "$primary" ] || { echo "ERROR: no Frappe site_config.json found"; exit 46; }
-echo "Primary bench container: $primary"
+if [ -z "$primary" ] || [ -z "$BENCH" ]; then
+  echo "ERROR: no running Frappe bench container/path found"
+  echo "=== devcontainer-frappe-1 filesystem hints ==="
+  "$DOCKER_BIN" exec devcontainer-frappe-1 sh -lc 'pwd; ls -la /workspace 2>/dev/null || true; ls -la /workspace/development 2>/dev/null || true; find /workspace /home -maxdepth 5 -type d -name frappe-bench 2>/dev/null | head -20' 2>&1 || true
+  exit 45
+fi
 
+echo "Frappe container: $primary"
+echo "Frappe bench: $BENCH"
+
+echo "=== Bench info ==="
+"$DOCKER_BIN" exec "$primary" sh -lc "cd '$BENCH' && (bench version || true) && echo '--- apps ---' && ls -1 apps && echo '--- sites ---' && find sites -mindepth 2 -maxdepth 2 -name site_config.json -print"
+
+owner="$("$DOCKER_BIN" exec -u 0 "$primary" sh -lc "stat -c '%u:%g' '$BENCH'" | tr -d '\r')"
+
+echo "=== Sync Alumdoor app into Frappe bench ==="
+"$DOCKER_BIN" exec -u 0 "$primary" sh -lc 'rm -rf /tmp/alumdoor-deploy && mkdir -p /tmp/alumdoor-deploy'
+tar \
+  --exclude='.git' \
+  --exclude='.runner-tools' \
+  --exclude='.github/runner-command-output.log' \
+  -C "$ROOT" -cf - . | "$DOCKER_BIN" exec -i -u 0 "$primary" tar -C /tmp/alumdoor-deploy -xf -
+
+"$DOCKER_BIN" exec -u 0 "$primary" sh -lc "
+  set -e
+  rm -rf '$BENCH/apps/$APP'
+  mkdir -p '$BENCH/apps/$APP'
+  cp -a /tmp/alumdoor-deploy/. '$BENCH/apps/$APP/'
+  chown -R '$owner' '$BENCH/apps/$APP'
+  rm -rf /tmp/alumdoor-deploy
+"
+
+"$DOCKER_BIN" exec "$primary" sh -lc "cd '$BENCH' && ./env/bin/pip install --no-deps -e 'apps/$APP'"
 "$DOCKER_BIN" exec "$primary" sh -lc "cd '$BENCH' && grep -qxF '$APP' sites/apps.txt || echo '$APP' >> sites/apps.txt"
 
 mapfile -t sites < <("$DOCKER_BIN" exec "$primary" sh -lc "cd '$BENCH' && find sites -mindepth 2 -maxdepth 2 -name site_config.json -printf '%h\n' | sed 's#^sites/##'" | tr -d '\r')
-[ "${#sites[@]}" -gt 0 ] || { echo "ERROR: no sites found"; exit 47; }
+[ "${#sites[@]}" -gt 0 ] || { echo "ERROR: no Frappe sites found"; exit 47; }
 
 for site in "${sites[@]}"; do
   echo "=== Deploy site: $site ==="
@@ -106,7 +119,7 @@ for site in "${sites[@]}"; do
   "$DOCKER_BIN" exec "$primary" sh -lc "cd '$BENCH' && bench --site '$site' clear-cache && bench --site '$site' clear-website-cache"
 done
 
-echo "=== Restart Frappe services ==="
-"$DOCKER_BIN" restart "${frappe_containers[@]}"
+echo "=== Restart Frappe container ==="
+"$DOCKER_BIN" restart "$primary"
 
-echo "DEPLOY_OK app=$APP sites=${sites[*]} containers=${frappe_containers[*]}"
+echo "DEPLOY_OK app=$APP sites=${sites[*]} container=$primary bench=$BENCH"
