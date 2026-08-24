@@ -1,0 +1,17 @@
+RUN_SHA=efce7e5225d7fb0a5de734853dc3e96fad99fcbb
+RUNNER=706b53f27356
+STARTED_AT=2026-08-24T06:13:47+00:00
+--- OUTPUT ---
+=== RUNNER ===
+user=runner
+host=706b53f27356
+pwd=/runner/_work/alumdoor/alumdoor
+=== DOCKER ===
+.github/runner-command.sh: line 11: docker: command not found
+=== CONTAINERS ===
+.github/runner-command.sh: line 14: docker: command not found
+=== FRAPPE BENCH CANDIDATES ===
+=== MOUNTS ===
+--- RESULT ---
+EXIT_CODE=0
+FINISHED_AT=2026-08-24T06:13:47+00:00
