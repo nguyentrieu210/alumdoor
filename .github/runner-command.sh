@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-# dispatch: dynamic-bench-discovery-20260824-1336b
+# dispatch: installed-app-check-fix-20260824-2029
 chmod +x .github/scripts/deploy-frappe.sh
 exec .github/scripts/deploy-frappe.sh
