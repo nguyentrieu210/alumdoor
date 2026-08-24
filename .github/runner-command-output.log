@@ -1,6 +1,6 @@
-RUN_SHA=ce5baf303f5b423738e66a48f750334be142cd2b
+RUN_SHA=2caaafd770f330fb260d0d7a7dd7a085cc6454a4
 RUNNER=4eaba3ef3541
-STARTED_AT=2026-08-24T06:32:55+00:00
+STARTED_AT=2026-08-24T06:37:25+00:00
 --- OUTPUT ---
 Installing runner-local Docker CLI: docker-29.7.2.tgz
 Client:
@@ -32,12 +32,45 @@ Server: Docker Desktop 4.87.0 (236836)
   GitCommit:        de40ad0
 === Running containers ===
 NAMES                        IMAGE                          STATUS
-alumdoor-docker-runner       alumdoor-runner-socket:local   Up 3 minutes
+alumdoor-docker-runner       alumdoor-runner-socket:local   Up 8 minutes
 devcontainer-redis-queue-1   redis:alpine                   Up About an hour
 devcontainer-redis-cache-1   redis:alpine                   Up About an hour
 devcontainer-mariadb-1       mariadb:11.8                   Up About an hour
 devcontainer-frappe-1        frappe/bench:latest            Up About an hour
-ERROR: no running Frappe bench container found at /home/frappe/frappe-bench
+Frappe container: devcontainer-frappe-1
+Frappe bench: /workspace/development/frappe-bench
+=== Bench info ===
+alumdoor 0.0.1  ()
+frappe 16.31.0 version-16 (6a329d0)
+--- apps ---
+alumdoor
+frappe
+--- sites ---
+sites/alumdoor.localhost/site_config.json
+=== Sync Alumdoor app into Frappe bench ===
+Obtaining file:///workspace/development/frappe-bench/apps/alumdoor
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Getting requirements to build editable: started
+  Getting requirements to build editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: alumdoor
+  Building editable for alumdoor (pyproject.toml): started
+  Building editable for alumdoor (pyproject.toml): finished with status 'done'
+  Created wheel for alumdoor: filename=alumdoor-0.0.1-py3-none-any.whl size=1349 sha256=7506f9c7facc0ae67c2f30f6a079fdd7972149630ca99e72fc35d35861bbac80
+  Stored in directory: /tmp/pip-ephem-wheel-cache-4qwgz29a/wheels/92/ad/f4/4f561dcb33640987b1c347953789a2e1800c2f3ddf93a8b8be
+Successfully built alumdoor
+Installing collected packages: alumdoor
+  Attempting uninstall: alumdoor
+    Found existing installation: alumdoor 0.0.1
+    Uninstalling alumdoor-0.0.1:
+      Successfully uninstalled alumdoor-0.0.1
+Successfully installed alumdoor-0.0.1
+=== Deploy site: alumdoor.localhost ===
+/runner/_work/alumdoor/alumdoor/.github/scripts/deploy-frappe.sh: line 112: $1: unbound variable
 --- RESULT ---
-EXIT_CODE=45
-FINISHED_AT=2026-08-24T06:33:09+00:00
+EXIT_CODE=1
+FINISHED_AT=2026-08-24T06:38:27+00:00
