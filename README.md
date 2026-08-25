@@ -2,6 +2,8 @@
 
 Quan ly xuong nhom Alumdoor
 
+The foundational product-configuration data model is documented in [docs/DATA_MODEL.md](docs/DATA_MODEL.md).
+
 ### Installation
 
 You can install this app using the [bench](https://github.com/frappe/bench) CLI:

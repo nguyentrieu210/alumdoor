@@ -186,6 +186,22 @@ app_license = "mit"
 # override_whitelisted_methods = {
 # 	"frappe.desk.doctype.event.event.get_events": "alumdoor.event.get_events"
 # }
+override_whitelisted_methods = {
+	"metaforge.api.get_boot": "alumdoor.api.get_boot",
+	"metaforge.api.get_app_manifest": "alumdoor.api.get_app_manifest",
+	"metaforge.api.get_application_catalog": "alumdoor.api.get_application_catalog",
+	"metaforge.api.get_business_context": "alumdoor.api.get_business_context",
+	"metaforge.api.get_overview": "alumdoor.api.get_overview",
+	"metaforge.api.get_capabilities": "alumdoor.api.get_capabilities",
+	"metaforge.api.get_contextual_list": "alumdoor.api.get_contextual_list",
+	"metaforge.api.get_contextual_count": "alumdoor.api.get_contextual_count",
+	"metaforge.api.get_list_view": "alumdoor.api.get_list_view",
+	"metaforge.api.global_search": "alumdoor.api.global_search",
+	"metaforge.api.resolve_display_values": "alumdoor.api.resolve_display_values",
+	"metaforge.api.translate_strings": "alumdoor.api.translate_strings",
+	"metaforge.api.get_workflow_transitions": "alumdoor.api.get_workflow_transitions",
+	"metaforge.api.get_print_formats": "alumdoor.api.get_print_formats",
+}
 #
 # each overriding function accepts a `data` argument;
 # generated from the base implementation of the doctype dashboard,
@@ -255,4 +271,3 @@ app_license = "mit"
 # ------------
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
-
